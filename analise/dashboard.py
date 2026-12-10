@@ -16,7 +16,8 @@ from alvos import ALVOS, classificar, norm
 DB = os.environ.get("EXTRATOS_DB", os.path.join(BASE, "extratos.db"))
 
 COR_ALVO = {"ricardo": "#34d399", "vanessa": "#f472b6",
-            "ivanilda": "#facc15", "sergio": "#38bdf8"}
+            "ivanilda": "#facc15", "sergio": "#38bdf8",
+            "infinity": "#a78bfa"}
 NOME_BANCO = {"itau": "Itaú", "banco_do_brasil": "Banco do Brasil",
               "inter": "Inter", "santander": "Santander", "asaas": "Asaas"}
 

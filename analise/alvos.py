@@ -42,6 +42,9 @@ ALVOS = {
         r"RAIMUNDO S\.? ?CARVALHO",
         r"SERGIO CARVALHO",
     ],
+    "infinity": [
+        r"INFINITY",                           # Infinity Pay / Infinity Pagamentos
+    ],
 }
 
 INTERNAS = [
