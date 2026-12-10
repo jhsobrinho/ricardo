@@ -274,6 +274,43 @@ with tab_alvos:
                     "Destinatário", "CPF/CNPJ", "Valor"]
     st.dataframe(view, hide_index=True, alt="Envios detalhados ao alvo")
 
+    with st.container(border=True):
+        st.subheader("Resumo por banco de destino")
+        bd = det.copy()
+        bd["banco_dest"] = bd["detalhe"].str.extract(
+            r"banco_destino:(.+)", expand=False)
+        bd["banco_dest"] = bd["banco_dest"].fillna(
+            "sem info (" + bd["banco_nome"] + ")")
+        gb = (bd.groupby("banco_dest")["valor"].agg(["sum", "count"])
+              .sort_values("sum"))
+        tot_sel = gb["sum"].sum()
+        gb["pct"] = gb["sum"] / tot_sel * 100
+        st.echarts_chart({
+            "tooltip": {"trigger": "axis",
+                        "axisPointer": {"type": "shadow"},
+                        "formatter": "{b}: R$ {c}"},
+            "grid": {"left": 10, "right": 100, "top": 10, "bottom": 10,
+                     "containLabel": True},
+            "xAxis": {"type": "value"},
+            "yAxis": {"type": "category",
+                      "data": [b[:42] for b in gb.index]},
+            "series": [{
+                "type": "bar",
+                "data": [round(float(v), 2) for v in gb["sum"]],
+                "itemStyle": {"borderRadius": [0, 6, 6, 0],
+                              "color": "#38bdf8"},
+                "label": {"show": True, "position": "right",
+                          "formatter": "{c}"}}]},
+            height=max(220, 46 * len(gb)),
+            alt="Barras por banco de destino do alvo")
+        tb = gb.iloc[::-1].copy()
+        tb["Total"] = tb["sum"].map(brl)
+        tb["Envios"] = tb["count"]
+        tb["%"] = tb["pct"].map("{:.1f}%".format)
+        tb.index.name = "Banco de destino"
+        st.dataframe(tb[["Envios", "Total", "%"]],
+                     alt="Tabela por banco de destino")
+
 # ============================================================ DESTINATÁRIOS
 with tab_dest:
     ext = saidas[~saidas["interna"]]

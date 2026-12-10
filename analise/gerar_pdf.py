@@ -41,7 +41,10 @@ def main():
 
     piv = df.pivot_table(index="mes_ord", columns="alvo", values="valor",
                          aggfunc="sum", fill_value=0)
-    ordem = [a for a in ALVOS if a in piv.columns]
+    ordem = list(ALVOS)          # todos os alvos, mesmo sem movimento
+    for a in ordem:
+        if a not in piv.columns:
+            piv[a] = 0.0
     piv = piv[ordem]
 
     pdf = FPDF(orientation="L", unit="mm", format="A4")
@@ -83,14 +86,30 @@ def main():
     # ---------- tabela mensal ----------
     pdf.set_font("helvetica", "B", 12)
     pdf.cell(0, 9, latin("Mês a mês"), new_x="LMARGIN", new_y="NEXT")
-    col_w = [30] + [42] * len(ordem) + [45]
+    col_w = [26] + [40] * len(ordem) + [44]
     headers = ["Mês"] + [a.capitalize() for a in ordem] + ["Total alvos"]
     pdf.set_font("helvetica", "B", 10)
     for h, w in zip(headers, col_w):
         pdf.cell(w, 8, latin(h), border=1, align="C", fill=True)
     pdf.ln()
     pdf.set_font("helvetica", "", 9)
+    ano_atual = None
     for mes, row in piv.iterrows():
+        ano = mes[:4]
+        # subtotal quando o ano muda
+        if ano_atual is not None and ano != ano_atual:
+            sub = piv[piv.index.str.startswith(ano_atual)]
+            pdf.set_font("helvetica", "B", 9)
+            pdf.cell(col_w[0], 7, f"Subtotal {ano_atual}", border=1,
+                     align="C", fill=True)
+            for i, a in enumerate(ordem):
+                pdf.cell(col_w[1 + i], 7, brl(sub[a].sum()), border=1,
+                         align="R", fill=True)
+            pdf.cell(col_w[-1], 7, brl(sub.values.sum()), border=1,
+                     align="R", fill=True)
+            pdf.ln()
+            pdf.set_font("helvetica", "", 9)
+        ano_atual = ano
         pdf.cell(col_w[0], 6.5, f"{mes[5:7]}/{mes[:4]}", border=1, align="C")
         for i, a in enumerate(ordem):
             v = row[a]
@@ -98,8 +117,20 @@ def main():
                      brl(v) if v else "-", border=1, align="R")
         pdf.cell(col_w[-1], 6.5, brl(row.sum()), border=1, align="R")
         pdf.ln()
-    pdf.set_font("helvetica", "B", 9)
-    pdf.cell(col_w[0], 7, "TOTAL", border=1, fill=True)
+    # subtotal do último ano
+    if ano_atual is not None:
+        sub = piv[piv.index.str.startswith(ano_atual)]
+        pdf.set_font("helvetica", "B", 9)
+        pdf.cell(col_w[0], 7, f"Subtotal {ano_atual}", border=1,
+                 align="C", fill=True)
+        for i, a in enumerate(ordem):
+            pdf.cell(col_w[1 + i], 7, brl(sub[a].sum()), border=1,
+                     align="R", fill=True)
+        pdf.cell(col_w[-1], 7, brl(sub.values.sum()), border=1,
+                 align="R", fill=True)
+        pdf.ln()
+    # total geral
+    pdf.cell(col_w[0], 7, "TOTAL GERAL", border=1, fill=True)
     for i, a in enumerate(ordem):
         pdf.cell(col_w[1 + i], 7, brl(piv[a].sum()), border=1, align="R",
                  fill=True)
